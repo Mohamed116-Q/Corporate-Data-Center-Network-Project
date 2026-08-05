@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IronVault + 3 Branches</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0F172A; font-family:'Inter',sans-serif; overflow-x:auto; }
+
+.canvas {
+  width:2200px; height:1500px;
+  position:relative;
+  background:#0F172A;
+}
+
+/* ── SVG overlay for lines ── */
+.lines {
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  pointer-events:none;
+}
+
+/* ── Base node ── */
+.node {
+  position:absolute;
+  border-radius:8px;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  font-family:'JetBrains Mono',monospace;
+  text-align:center;
+  gap:2px;
+  cursor:default;
+  transition:transform .15s,box-shadow .15s;
+}
+.node:hover { transform:scale(1.04); }
+
+.node .label  { font-size:11px; font-weight:600; line-height:1.2; }
+.node .sub    { font-size:9px;  font-weight:400; opacity:.7; line-height:1.2; }
+.node .ip     { font-size:8.5px;font-weight:400; opacity:.55; font-family:'JetBrains Mono',monospace; }
+
+/* ── Section boxes ── */
+.section {
+  position:absolute;
+  border-radius:12px;
+  border:1px solid;
+}
+.section-label {
+  position:absolute;
+  top:-12px; left:14px;
+  font-size:9px; font-weight:700;
+  letter-spacing:2px;
+  padding:2px 10px;
+  border-radius:4px;
+}
+
+/* ── COLORS ── */
+/* Internet */
+.c-internet { background:#1E293B; border-color:#475569; color:#94A3B8; }
+/* ISP */
+.c-isp { background:#1E3A5F; border-color:#2563EB; color:#93C5FD; }
+/* Firewall */
+.c-fw  { background:#451A03; border-color:#D97706; color:#FCD34D; }
+/* Core */
+.c-core{ background:#1E1B4B; border-color:#6D28D9; color:#C4B5FD; }
+/* Agg */
+.c-agg { background:#052E16; border-color:#059669; color:#6EE7B7; }
+/* Access */
+.c-access{ background:#1C1917; border-color:#78716C; color:#A8A29E; }
+/* DMZ */
+.c-dmz { background:#431407; border-color:#EA580C; color:#FDBA74; }
+/* Server */
+.c-server{ background:#0F2744; border-color:#1D4ED8; color:#93C5FD; }
+/* Management */
+.c-mgmt { background:#1A1A2E; border-color:#7C3AED; color:#C4B5FD; }
+/* Branch */
+.c-branch{ background:#0F2233; border-color:#0891B2; color:#67E8F9; }
+/* Branch devices */
+.c-bdev { background:#0C1A28; border-color:#164E63; color:#A5F3FC; }
+/* MPLS */
+.c-mpls { background:#14180F; border-color:#365314; color:#86EFAC; }
+
+/* Section fills */
+.sec-internet { background:rgba(15,23,42,0.8); border-color:#1E293B; }
+.sec-hq       { background:rgba(15,23,60,0.4); border-color:#3730A3; }
+.sec-dmz      { background:rgba(67,20,7,0.3);  border-color:#C2410C; }
+.sec-branch   { background:rgba(8,34,51,0.4);  border-color:#0E7490; }
+.sec-mpls     { background:rgba(20,24,15,0.5); border-color:#166534; }
+
+/* VLAN badges */
+.vlan-row {
+  display:flex; gap:4px; flex-wrap:wrap;
+  justify-content:center; margin-top:3px;
+}
+.vbadge {
+  font-size:7.5px; font-weight:700;
+  padding:1px 5px; border-radius:3px;
+  font-family:'JetBrains Mono',monospace;
+}
+.v10  { background:#1E3A5F; color:#93C5FD; }
+.v20  { background:#052E16; color:#6EE7B7; }
+.v30  { background:#2D1B69; color:#C4B5FD; }
+.v40  { background:#431407; color:#FDBA74; }
+.v50  { background:#1A1A2E; color:#A5B4FC; }
+.vdmz { background:#431407; color:#FDBA74; }
+
+/* Title */
+.title-bar {
+  position:absolute; top:12px; left:20px;
+  font-size:11px; letter-spacing:3px; color:#C9A84C;
+  font-weight:700; text-transform:uppercase;
+}
+.title-main {
+  position:absolute; top:28px; left:20px;
+  font-size:22px; font-weight:700; color:#fff;
+  letter-spacing:-0.5px;
+}
+</style>
+</head>
+<body>
+<div class="canvas" id="canvas">
+
+<div class="title-bar">IronVault — Cairo Commercial Bank</div>
+<div class="title-main">Full Network Topology with 3 Branches</div>
+
+<!-- ══════════════ INTERNET SECTION ══════════════ -->
+<div class="section sec-internet" style="left:760px;top:68px;width:680px;height:110px;">
+  <div class="section-label" style="background:#1E293B;color:#94A3B8;">INTERNET / WAN EDGE</div>
+</div>
+
+<!-- Internet Cloud -->
+<div class="node c-internet" style="left:1010px;top:78px;width:180px;height:68px;">
+  <div class="label">☁  INTERNET</div>
+  <div class="sub">Public Network</div>
+</div>
+
+<!-- ISP Router 1 -->
+<div class="node c-isp" style="left:810px;top:170px;width:160px;height:72px;">
+  <div class="label">ISP-Router-1</div>
+  <div class="ip">203.0.113.1/30</div>
+  <div class="sub">Primary · AD1</div>
+</div>
+
+<!-- ISP Router 2 -->
+<div class="node c-isp" style="left:1230px;top:170px;width:160px;height:72px;">
+  <div class="label">ISP-Router-2</div>
+  <div class="ip">203.0.114.1/30</div>
+  <div class="sub">Backup · AD10</div>
+</div>
+
+<!-- ══════════════ HQ DATA CENTER ══════════════ -->
+<div class="section sec-hq" style="left:560px;top:260px;width:1080px;height:860px;">
+  <div class="section-label" style="background:#3730A3;color:#C4B5FD;">HQ — IronVault Data Center · Cairo Commercial Bank</div>
+</div>
+
+<!-- ASA FIREWALL -->
+<div class="node c-fw" style="left:940px;top:280px;width:320px;height:90px;">
+  <div class="label">ASA 5506 — DC-Firewall</div>
+  <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;justify-content:center;">
+    <span style="font-size:8px;background:#78350F;color:#FCD34D;padding:1px 6px;border-radius:3px;">outside L0 · .113.2</span>
+    <span style="font-size:8px;background:#78350F;color:#FCD34D;padding:1px 6px;border-radius:3px;">inside L100 · .1.1</span>
+    <span style="font-size:8px;background:#78350F;color:#FCD34D;padding:1px 6px;border-radius:3px;">dmz L50 · .16.0.1</span>
+    <span style="font-size:8px;background:#78350F;color:#FCD34D;padding:1px 6px;border-radius:3px;">backup L0 · .114.2</span>
+  </div>
+</div>
+
+<!-- DMZ SECTION -->
+<div class="section sec-dmz" style="left:1350px;top:280px;width:270px;height:240px;">
+  <div class="section-label" style="background:#9A3412;color:#FDBA74;">DMZ ZONE · 172.16.0.0/24</div>
+</div>
+
+<div class="node c-dmz" style="left:1360px;top:298px;width:120px;height:52px;">
+  <div class="label">Web-SVR</div>
+  <div class="ip">172.16.0.10</div>
+</div>
+<div class="node c-dmz" style="left:1490px;top:298px;width:120px;height:52px;">
+  <div class="label">DNS-SVR</div>
+  <div class="ip">172.16.0.11</div>
+</div>
+<div class="node c-dmz" style="left:1360px;top:360px;width:120px;height:52px;">
+  <div class="label">FTP-SVR</div>
+  <div class="ip">172.16.0.12</div>
+</div>
+<div class="node c-dmz" style="left:1490px;top:360px;width:120px;height:52px;">
+  <div class="label">Email-SVR</div>
+  <div class="ip">172.16.0.13</div>
+</div>
+<!-- DMZ Switch -->
+<div class="node c-agg" style="left:1395px;top:422px;width:120px;height:52px;">
+  <div class="label">DMZ-SW</div>
+  <div class="sub">Cisco 2960</div>
+</div>
+
+<!-- CORE SWITCHES -->
+<div class="node c-core" style="left:760px;top:420px;width:210px;height:100px;">
+  <div class="label">Core-SW1</div>
+  <div class="sub">HSRP Active · P110</div>
+  <div class="ip">STP Root P24576</div>
+  <div class="ip">OSPF RID 1.1.1.1</div>
+</div>
+
+<div class="node c-core" style="left:1030px;top:420px;width:210px;height:100px;">
+  <div class="label">Core-SW2</div>
+  <div class="sub">HSRP Standby · P90</div>
+  <div class="ip">STP Sec P28672</div>
+  <div class="ip">OSPF RID 3.3.3.3</div>
+</div>
+
+<!-- AGGREGATION -->
+<div class="node c-agg" style="left:660px;top:580px;width:150px;height:64px;">
+  <div class="label">Agg-SW1</div>
+  <div class="sub">All-Trunk · 802.1Q</div>
+</div>
+<div class="node c-agg" style="left:930px;top:580px;width:150px;height:64px;">
+  <div class="label">Agg-SW2</div>
+  <div class="sub">All-Trunk · 802.1Q</div>
+</div>
+<div class="node c-agg" style="left:1200px;top:580px;width:150px;height:64px;">
+  <div class="label">Agg-SW3</div>
+  <div class="sub">All-Trunk · 802.1Q</div>
+</div>
+
+<!-- ACCESS SWITCHES + SERVERS -->
+<!-- SW1 V10 -->
+<div class="node c-access" style="left:578px;top:710px;width:130px;height:64px;">
+  <div class="label">Access-SW1</div>
+  <div class="vlan-row"><span class="vbadge v10">VLAN 10</span></div>
+  <div class="sub">App Servers</div>
+</div>
+<div class="node c-server" style="left:568px;top:804px;width:60px;height:52px;">
+  <div class="label">App</div>
+  <div class="ip">SVR1</div>
+  <div class="ip">.10.10</div>
+</div>
+<div class="node c-server" style="left:638px;top:804px;width:60px;height:52px;">
+  <div class="label">App</div>
+  <div class="ip">SVR2</div>
+  <div class="ip">.10.11</div>
+</div>
+
+<!-- SW2 V20 -->
+<div class="node c-access" style="left:718px;top:710px;width:130px;height:64px;">
+  <div class="label">Access-SW2</div>
+  <div class="vlan-row"><span class="vbadge v20">VLAN 20</span></div>
+  <div class="sub">DB Servers</div>
+</div>
+<div class="node c-server" style="left:708px;top:804px;width:60px;height:52px;">
+  <div class="label">DB</div>
+  <div class="ip">SVR1</div>
+  <div class="ip">.20.10</div>
+</div>
+<div class="node c-server" style="left:778px;top:804px;width:60px;height:52px;">
+  <div class="label">DB</div>
+  <div class="ip">SVR2</div>
+  <div class="ip">.20.11</div>
+</div>
+
+<!-- SW3 V30 -->
+<div class="node c-access" style="left:858px;top:710px;width:130px;height:64px;">
+  <div class="label">Access-SW3</div>
+  <div class="vlan-row"><span class="vbadge v30">VLAN 30</span></div>
+  <div class="sub">Management</div>
+</div>
+<div class="node c-server" style="left:848px;top:804px;width:60px;height:52px;">
+  <div class="label">Admin</div>
+  <div class="ip">PC</div>
+  <div class="ip">.30.10</div>
+</div>
+<div class="node c-server" style="left:918px;top:804px;width:60px;height:52px;">
+  <div class="label">Syslog</div>
+  <div class="ip">SVR</div>
+  <div class="ip">.30.100</div>
+</div>
+
+<!-- SW4 V40 -->
+<div class="node c-access" style="left:1000px;top:710px;width:130px;height:64px;">
+  <div class="label">Access-SW4</div>
+  <div class="vlan-row"><span class="vbadge v40">VLAN 40</span></div>
+  <div class="sub">Services</div>
+</div>
+<div class="node c-server" style="left:988px;top:804px;width:56px;height:52px;">
+  <div class="label">DHCP</div>
+  <div class="ip">.40.10</div>
+</div>
+<div class="node c-server" style="left:1048px;top:804px;width:56px;height:52px;">
+  <div class="label">NTP</div>
+  <div class="ip">.40.11</div>
+</div>
+<div class="node c-server" style="left:988px;top:864px;width:56px;height:52px;">
+  <div class="label">TFTP</div>
+  <div class="ip">.40.12</div>
+</div>
+<div class="node c-server" style="left:1048px;top:864px;width:56px;height:52px;">
+  <div class="label">RADIUS</div>
+  <div class="ip">.40.13</div>
+</div>
+
+<!-- SW5 V50 -->
+<div class="node c-access" style="left:1150px;top:710px;width:130px;height:64px;">
+  <div class="label">Access-SW5</div>
+  <div class="vlan-row"><span class="vbadge v50">VLAN 50</span></div>
+  <div class="sub">Storage</div>
+</div>
+<div class="node c-server" style="left:1140px;top:804px;width:65px;height:52px;">
+  <div class="label">Stor</div>
+  <div class="ip">SVR1</div>
+  <div class="ip">.50.10</div>
+</div>
+<div class="node c-server" style="left:1215px;top:804px;width:65px;height:52px;">
+  <div class="label">Stor</div>
+  <div class="ip">SVR2</div>
+  <div class="ip">.50.11</div>
+</div>
+
+<!-- WAN ROUTER (HQ side) -->
+<div class="node c-isp" style="left:1360px;top:540px;width:150px;height:64px;">
+  <div class="label">WAN-Router</div>
+  <div class="sub">HQ MPLS PE</div>
+  <div class="ip">192.168.1.x</div>
+</div>
+
+<!-- ══════════════ MPLS CLOUD ══════════════ -->
+<div class="section sec-mpls" style="left:1340px;top:700px;width:290px;height:120px;">
+  <div class="section-label" style="background:#14532D;color:#86EFAC;">MPLS PRIVATE WAN</div>
+</div>
+<div style="position:absolute;left:1370px;top:720px;width:230px;height:80px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;">
+  <div style="font-size:13px;color:#4ADE80;">☁</div>
+  <div style="font-size:10px;font-weight:600;color:#86EFAC;">MPLS Cloud</div>
+  <div style="font-size:8.5px;color:#6EE7B7;">Dedicated Leased Lines</div>
+</div>
+
+<!-- ══════════════ BRANCH 1 ══════════════ -->
+<div class="section sec-branch" style="left:20px;top:900px;width:460px;height:380px;">
+  <div class="section-label" style="background:#155E75;color:#67E8F9;">BRANCH 1 — Alexandria</div>
+</div>
+<div class="node c-bdev" style="left:30px;top:920px;width:130px;height:64px;">
+  <div class="label">BR1-Router</div>
+  <div class="sub">MPLS CE</div>
+  <div class="ip">10.1.0.1/30</div>
+</div>
+<div class="node c-fw" style="left:170px;top:920px;width:140px;height:64px;">
+  <div class="label">BR1-ASA</div>
+  <div class="sub">ASA 5506</div>
+  <div class="ip">3 zones</div>
+</div>
+<div class="node c-core" style="left:320px;top:920px;width:140px;height:64px;">
+  <div class="label">BR1-Core-SW1</div>
+  <div class="sub">HSRP Active</div>
+</div>
+<div class="node c-core" style="left:320px;top:994px;width:140px;height:64px;">
+  <div class="label">BR1-Core-SW2</div>
+  <div class="sub">HSRP Standby</div>
+</div>
+<div class="node c-agg" style="left:30px;top:1014px;width:130px;height:52px;">
+  <div class="label">BR1-Agg-SW</div>
+  <div class="sub">All-Trunk</div>
+</div>
+<div class="node c-access" style="left:30px;top:1086px;width:100px;height:52px;">
+  <div class="label">BR1-SW1</div>
+  <div class="vlan-row"><span class="vbadge v10">V10</span><span class="vbadge v20">V20</span></div>
+</div>
+<div class="node c-access" style="left:140px;top:1086px;width:100px;height:52px;">
+  <div class="label">BR1-SW2</div>
+  <div class="vlan-row"><span class="vbadge v30">V30</span><span class="vbadge v40">V40</span></div>
+</div>
+<div class="node c-access" style="left:250px;top:1086px;width:100px;height:52px;">
+  <div class="label">BR1-DMZ-SW</div>
+  <div class="vlan-row"><span class="vbadge vdmz">DMZ</span></div>
+</div>
+<div class="node c-bdev" style="left:30px;top:1158px;width:90px;height:48px;">
+  <div class="label">Servers</div>
+  <div class="ip">App + DB</div>
+</div>
+<div class="node c-bdev" style="left:130px;top:1158px;width:90px;height:48px;">
+  <div class="label">Servers</div>
+  <div class="ip">Mgmt + Svc</div>
+</div>
+<div class="node c-dmz" style="left:230px;top:1158px;width:90px;height:48px;">
+  <div class="label">Web · DNS</div>
+  <div class="ip">FTP · Email</div>
+</div>
+<div class="node c-isp" style="left:360px;top:1158px;width:100px;height:48px;">
+  <div class="label">BR1-ISP</div>
+  <div class="sub">Backup WAN</div>
+</div>
+
+<!-- ══════════════ BRANCH 2 ══════════════ -->
+<div class="section sec-branch" style="left:560px;top:900px;width:460px;height:380px;">
+  <div class="section-label" style="background:#155E75;color:#67E8F9;">BRANCH 2 — Giza</div>
+</div>
+<div class="node c-bdev" style="left:570px;top:920px;width:130px;height:64px;">
+  <div class="label">BR2-Router</div>
+  <div class="sub">MPLS CE</div>
+  <div class="ip">10.2.0.1/30</div>
+</div>
+<div class="node c-fw" style="left:710px;top:920px;width:140px;height:64px;">
+  <div class="label">BR2-ASA</div>
+  <div class="sub">ASA 5506</div>
+  <div class="ip">3 zones</div>
+</div>
+<div class="node c-core" style="left:860px;top:920px;width:140px;height:64px;">
+  <div class="label">BR2-Core-SW1</div>
+  <div class="sub">HSRP Active</div>
+</div>
+<div class="node c-core" style="left:860px;top:994px;width:140px;height:64px;">
+  <div class="label">BR2-Core-SW2</div>
+  <div class="sub">HSRP Standby</div>
+</div>
+<div class="node c-agg" style="left:570px;top:1014px;width:130px;height:52px;">
+  <div class="label">BR2-Agg-SW</div>
+  <div class="sub">All-Trunk</div>
+</div>
+<div class="node c-access" style="left:570px;top:1086px;width:100px;height:52px;">
+  <div class="label">BR2-SW1</div>
+  <div class="vlan-row"><span class="vbadge v10">V10</span><span class="vbadge v20">V20</span></div>
+</div>
+<div class="node c-access" style="left:680px;top:1086px;width:100px;height:52px;">
+  <div class="label">BR2-SW2</div>
+  <div class="vlan-row"><span class="vbadge v30">V30</span><span class="vbadge v40">V40</span></div>
+</div>
+<div class="node c-access" style="left:790px;top:1086px;width:100px;height:52px;">
+  <div class="label">BR2-DMZ-SW</div>
+  <div class="vlan-row"><span class="vbadge vdmz">DMZ</span></div>
+</div>
+<div class="node c-bdev" style="left:570px;top:1158px;width:90px;height:48px;">
+  <div class="label">Servers</div>
+  <div class="ip">App + DB</div>
+</div>
+<div class="node c-bdev" style="left:670px;top:1158px;width:90px;height:48px;">
+  <div class="label">Servers</div>
+  <div class="ip">Mgmt + Svc</div>
+</div>
+<div class="node c-dmz" style="left:770px;top:1158px;width:90px;height:48px;">
+  <div class="label">Web · DNS</div>
+  <div class="ip">FTP · Email</div>
+</div>
+<div class="node c-isp" style="left:900px;top:1158px;width:100px;height:48px;">
+  <div class="label">BR2-ISP</div>
+  <div class="sub">Backup WAN</div>
+</div>
+
+<!-- ══════════════ BRANCH 3 ══════════════ -->
+<div class="section sec-branch" style="left:1100px;top:900px;width:460px;height:380px;">
+  <div class="section-label" style="background:#155E75;color:#67E8F9;">BRANCH 3 — Port Said</div>
+</div>
+<div class="node c-bdev" style="left:1110px;top:920px;width:130px;height:64px;">
+  <div class="label">BR3-Router</div>
+  <div class="sub">MPLS CE</div>
+  <div class="ip">10.3.0.1/30</div>
+</div>
+<div class="node c-fw" style="left:1250px;top:920px;width:140px;height:64px;">
+  <div class="label">BR3-ASA</div>
+  <div class="sub">ASA 5506</div>
+  <div class="ip">3 zones</div>
+</div>
+<div class="node c-core" style="left:1400px;top:920px;width:140px;height:64px;">
+  <div class="label">BR3-Core-SW1</div>
+  <div class="sub">HSRP Active</div>
+</div>
+<div class="node c-core" style="left:1400px;top:994px;width:140px;height:64px;">
+  <div class="label">BR3-Core-SW2</div>
+  <div class="sub">HSRP Standby</div>
+</div>
+<div class="node c-agg" style="left:1110px;top:1014px;width:130px;height:52px;">
+  <div class="label">BR3-Agg-SW</div>
+  <div class="sub">All-Trunk</div>
+</div>
+<div class="node c-access" style="left:1110px;top:1086px;width:100px;height:52px;">
+  <div class="label">BR3-SW1</div>
+  <div class="vlan-row"><span class="vbadge v10">V10</span><span class="vbadge v20">V20</span></div>
+</div>
+<div class="node c-access" style="left:1220px;top:1086px;width:100px;height:52px;">
+  <div class="label">BR3-SW2</div>
+  <div class="vlan-row"><span class="vbadge v30">V30</span><span class="vbadge v40">V40</span></div>
+</div>
+<div class="node c-access" style="left:1330px;top:1086px;width:100px;height:52px;">
+  <div class="label">BR3-DMZ-SW</div>
+  <div class="vlan-row"><span class="vbadge vdmz">DMZ</span></div>
+</div>
+<div class="node c-bdev" style="left:1110px;top:1158px;width:90px;height:48px;">
+  <div class="label">Servers</div>
+  <div class="ip">App + DB</div>
+</div>
+<div class="node c-bdev" style="left:1210px;top:1158px;width:90px;height:48px;">
+  <div class="label">Servers</div>
+  <div class="ip">Mgmt + Svc</div>
+</div>
+<div class="node c-dmz" style="left:1310px;top:1158px;width:90px;height:48px;">
+  <div class="label">Web · DNS</div>
+  <div class="ip">FTP · Email</div>
+</div>
+<div class="node c-isp" style="left:1440px;top:1158px;width:100px;height:48px;">
+  <div class="label">BR3-ISP</div>
+  <div class="sub">Backup WAN</div>
+</div>
+
+<!-- ══════════════ LEGEND ══════════════ -->
+<div style="position:absolute;left:1600px;top:80px;width:580px;background:#0F172A;border:1px solid #1E293B;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px;">
+  <div style="font-size:10px;font-weight:700;color:#C9A84C;letter-spacing:3px;margin-bottom:4px;">LEGEND</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:18px;border-radius:4px;background:#1E3A5F;border:1px solid #2563EB;"></div><span style="font-size:9px;color:#93C5FD;">ISP Router</span></div>
+    <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:18px;border-radius:4px;background:#451A03;border:1px solid #D97706;"></div><span style="font-size:9px;color:#FCD34D;">ASA Firewall</span></div>
+    <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:18px;border-radius:4px;background:#1E1B4B;border:1px solid #6D28D9;"></div><span style="font-size:9px;color:#C4B5FD;">Core Switch L3</span></div>
+    <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:18px;border-radius:4px;background:#052E16;border:1px solid #059669;"></div><span style="font-size:9px;color:#6EE7B7;">Aggregation Switch</span></div>
+    <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:18px;border-radius:4px;background:#1C1917;border:1px solid #78716C;"></div><span style="font-size:9px;color:#A8A29E;">Access Switch L2</span></div>
+    <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:18px;border-radius:4px;background:#431407;border:1px solid #EA580C;"></div><span style="font-size:9px;color:#FDBA74;">DMZ Server</span></div>
+    <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:18px;border-radius:4px;background:#0F2744;border:1px solid #1D4ED8;"></div><span style="font-size:9px;color:#93C5FD;">Internal Server</span></div>
+    <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:18px;border-radius:4px;background:#0C1A28;border:1px solid #164E63;"></div><span style="font-size:9px;color:#A5F3FC;">Branch Device</span></div>
+  </div>
+  <div style="margin-top:8px;border-top:1px solid #1E293B;padding-top:10px;">
+    <div style="font-size:9px;font-weight:700;color:#C9A84C;letter-spacing:2px;margin-bottom:6px;">VLAN MAP</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;">
+      <span class="vbadge v10" style="padding:3px 8px;">V10 App</span>
+      <span class="vbadge v20" style="padding:3px 8px;">V20 DB</span>
+      <span class="vbadge v30" style="padding:3px 8px;">V30 Mgmt</span>
+      <span class="vbadge v40" style="padding:3px 8px;">V40 Services</span>
+      <span class="vbadge v50" style="padding:3px 8px;">V50 Storage</span>
+      <span class="vbadge vdmz" style="padding:3px 8px;">DMZ Zone</span>
+    </div>
+  </div>
+  <div style="margin-top:6px;border-top:1px solid #1E293B;padding-top:10px;">
+    <div style="font-size:9px;font-weight:700;color:#C9A84C;letter-spacing:2px;margin-bottom:6px;">CONNECTION TYPES</div>
+    <div style="display:flex;flex-direction:column;gap:5px;">
+      <div style="display:flex;align-items:center;gap:8px;"><div style="width:40px;height:2px;background:#2563EB;"></div><span style="font-size:9px;color:#94A3B8;">Trunk link (802.1Q)</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><div style="width:40px;height:2px;background:#D97706;"></div><span style="font-size:9px;color:#94A3B8;">Firewall uplink</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><div style="width:40px;height:2px;background:#059669;border-top:2px dashed #059669;height:0;"></div><span style="font-size:9px;color:#94A3B8;">MPLS leased line</span></div>
+      <div style="display:flex;align-items:center;gap:8px;"><div style="width:40px;height:0;border-top:2px dashed #6D28D9;"></div><span style="font-size:9px;color:#94A3B8;">HSRP sync link</span></div>
+    </div>
+  </div>
+  <div style="margin-top:6px;border-top:1px solid #1E293B;padding-top:10px;font-size:9px;color:#475569;line-height:1.8;">
+    <span style="color:#C9A84C;font-weight:700;">HQ:</span> 33 devices · 6 VLANs · ASA Firewall<br>
+    <span style="color:#0891B2;font-weight:700;">Each Branch:</span> Same 3-layer design · HSRP · OSPF<br>
+    <span style="color:#86EFAC;font-weight:700;">WAN:</span> MPLS private + ISP backup per branch<br>
+    <span style="color:#6D28D9;font-weight:700;">Security:</span> 6-layer Defense in Depth everywhere
+  </div>
+</div>
+
+<!-- ══════════════ SVG LINES ══════════════ -->
+<svg class="lines" viewBox="0 0 2200 1500">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M2 2L8 5L2 8" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round"/>
+    </marker>
+  </defs>
+
+  <!-- Internet → ISP1 & ISP2 -->
+  <line x1="1060" y1="146" x2="930" y2="170" stroke="#475569" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="1140" y1="146" x2="1270" y2="170" stroke="#475569" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <!-- ISP1 & ISP2 → ASA -->
+  <line x1="890" y1="242" x2="1000" y2="280" stroke="#2563EB" stroke-width="2" marker-end="url(#ah)"/>
+  <line x1="1310" y1="242" x2="1200" y2="280" stroke="#2563EB" stroke-width="2" marker-end="url(#ah)"/>
+
+  <!-- ISP1 ↔ ISP2 interconnect -->
+  <line x1="970" y1="206" x2="1230" y2="206" stroke="#334155" stroke-width="1" stroke-dasharray="5,3"/>
+
+  <!-- ASA → Core-SW1 (inside) -->
+  <line x1="1000" y1="350" x2="920" y2="420" stroke="#D97706" stroke-width="2" marker-end="url(#ah)"/>
+  <!-- ASA → Core-SW2 (inside-backup) -->
+  <line x1="1200" y1="350" x2="1090" y2="420" stroke="#D97706" stroke-width="2" marker-end="url(#ah)"/>
+  <!-- ASA → DMZ switch -->
+  <line x1="1260" y1="325" x2="1455" y2="422" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#ah)"/>
+
+  <!-- Core-SW1 ↔ Core-SW2 HSRP sync -->
+  <line x1="970" y1="470" x2="1030" y2="470" stroke="#6D28D9" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#ah)" marker-start="url(#ah)"/>
+
+  <!-- Core-SW1 → Agg-SW1 -->
+  <line x1="810" y1="520" x2="740" y2="580" stroke="#2563EB" stroke-width="1.5" marker-end="url(#ah)"/>
+  <!-- Core-SW1 → Agg-SW2 -->
+  <line x1="865" y1="520" x2="1005" y2="580" stroke="#2563EB" stroke-width="1.5" marker-end="url(#ah)"/>
+  <!-- Core-SW2 → Agg-SW2 -->
+  <line x1="1080" y1="520" x2="1005" y2="580" stroke="#2563EB" stroke-width="1.5" marker-end="url(#ah)"/>
+  <!-- Core-SW2 → Agg-SW3 -->
+  <line x1="1140" y1="520" x2="1275" y2="580" stroke="#2563EB" stroke-width="1.5" marker-end="url(#ah)"/>
+  <!-- Core-SW1 → Agg-SW3 -->
+  <line x1="870" y1="520" x2="1260" y2="580" stroke="#2563EB" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Agg-SW1 → Access-SW1 & SW2 -->
+  <line x1="700" y1="644" x2="643" y2="710" stroke="#059669" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="750" y1="644" x2="783" y2="710" stroke="#059669" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <!-- Agg-SW2 → Access-SW3 & SW4 -->
+  <line x1="975" y1="644" x2="923" y2="710" stroke="#059669" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="1025" y1="644" x2="1065" y2="710" stroke="#059669" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <!-- Agg-SW3 → Access-SW5 -->
+  <line x1="1275" y1="644" x2="1215" y2="710" stroke="#059669" stroke-width="1.5" marker-end="url(#ah)"/>
+
+  <!-- Access → Servers -->
+  <line x1="620" y1="774" x2="598" y2="804" stroke="#1D4ED8" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="660" y1="774" x2="668" y2="804" stroke="#1D4ED8" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="760" y1="774" x2="738" y2="804" stroke="#1D4ED8" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="800" y1="774" x2="808" y2="804" stroke="#1D4ED8" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="900" y1="774" x2="878" y2="804" stroke="#1D4ED8" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="940" y1="774" x2="948" y2="804" stroke="#1D4ED8" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="1050" y1="774" x2="1016" y2="804" stroke="#1D4ED8" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="1070" y1="774" x2="1076" y2="804" stroke="#1D4ED8" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="1190" y1="774" x2="1172" y2="804" stroke="#1D4ED8" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="1230" y1="774" x2="1247" y2="804" stroke="#1D4ED8" stroke-width="1" marker-end="url(#ah)"/>
+
+  <!-- DMZ Switch → DMZ Servers -->
+  <line x1="1415" y1="422" x2="1395" y2="410" stroke="#EA580C" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="1455" y1="422" x2="1490" y2="410" stroke="#EA580C" stroke-width="1" marker-end="url(#ah)"/>
+
+  <!-- HQ WAN Router → ASA -->
+  <line x1="1435" y1="540" x2="1260" y2="370" stroke="#0891B2" stroke-width="1.5" stroke-dasharray="8,4" marker-end="url(#ah)"/>
+
+  <!-- HQ WAN Router → MPLS -->
+  <line x1="1435" y1="604" x2="1500" y2="700" stroke="#4ADE80" stroke-width="2" stroke-dasharray="8,4" marker-end="url(#ah)"/>
+
+  <!-- MPLS → Branch 1 -->
+  <path d="M 1430 760 Q 900 820 240 900" fill="none" stroke="#4ADE80" stroke-width="2" stroke-dasharray="10,5" marker-end="url(#ah)"/>
+  <!-- MPLS → Branch 2 -->
+  <path d="M 1450 760 Q 1100 840 790 900" fill="none" stroke="#4ADE80" stroke-width="2" stroke-dasharray="10,5" marker-end="url(#ah)"/>
+  <!-- MPLS → Branch 3 -->
+  <line x1="1500" y1="820" x2="1380" y2="900" stroke="#4ADE80" stroke-width="2" stroke-dasharray="10,5" marker-end="url(#ah)"/>
+
+  <!-- Branch 1 internal -->
+  <line x1="160" y1="952" x2="170" y2="920" stroke="#D97706" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="240" y1="952" x2="320" y2="952" stroke="#6D28D9" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="160" y1="984" x2="160" y2="1014" stroke="#059669" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="165" y1="1066" x2="80" y2="1086" stroke="#059669" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="175" y1="1066" x2="190" y2="1086" stroke="#059669" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="185" y1="1066" x2="300" y2="1086" stroke="#059669" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="380" y1="920" x2="440" y2="920" stroke="#475569" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Branch 2 internal -->
+  <line x1="700" y1="952" x2="710" y2="920" stroke="#D97706" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="780" y1="952" x2="860" y2="952" stroke="#6D28D9" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="700" y1="984" x2="700" y2="1014" stroke="#059669" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="705" y1="1066" x2="620" y2="1086" stroke="#059669" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="715" y1="1066" x2="730" y2="1086" stroke="#059669" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="725" y1="1066" x2="840" y2="1086" stroke="#059669" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="920" y1="920" x2="980" y2="920" stroke="#475569" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Branch 3 internal -->
+  <line x1="1240" y1="952" x2="1250" y2="920" stroke="#D97706" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="1320" y1="952" x2="1400" y2="952" stroke="#6D28D9" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="1240" y1="984" x2="1240" y2="1014" stroke="#059669" stroke-width="1.5" marker-end="url(#ah)"/>
+  <line x1="1245" y1="1066" x2="1160" y2="1086" stroke="#059669" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="1255" y1="1066" x2="1270" y2="1086" stroke="#059669" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="1265" y1="1066" x2="1380" y2="1086" stroke="#059669" stroke-width="1" marker-end="url(#ah)"/>
+  <line x1="1460" y1="920" x2="1520" y2="920" stroke="#475569" stroke-width="1" stroke-dasharray="4,3"/>
+</svg>
+
+</div>
+</body>
+</html>
